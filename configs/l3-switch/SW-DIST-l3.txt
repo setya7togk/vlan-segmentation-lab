@@ -1,0 +1,114 @@
+! ============================================================
+! SW-DIST — Distribution / Core Layer 3 Switch
+! Role: Inter-VLAN routing via SVIs, root bridge, trunk hub
+! ============================================================
+
+hostname SW-DIST
+
+! Enable Layer 3 routing
+ip routing
+
+! ── VLAN Database ──────────────────────────────────────────
+vlan 10
+ name Management
+vlan 20
+ name Staff
+vlan 30
+ name Servers
+vlan 40
+ name Guest
+vlan 99
+ name Native
+
+! ── SVIs — Inter-VLAN Routing Gateways ────────────────────
+interface Vlan10
+ description Gateway-Management
+ ip address 192.168.10.1 255.255.255.0
+ no shutdown
+
+interface Vlan20
+ description Gateway-Staff
+ ip address 192.168.20.1 255.255.255.0
+ no shutdown
+
+interface Vlan30
+ description Gateway-Servers
+ ip address 192.168.30.1 255.255.255.0
+ no shutdown
+
+interface Vlan40
+ description Gateway-Guest
+ ip address 192.168.40.1 255.255.255.0
+ no shutdown
+
+interface Vlan99
+ description Native-VLAN-Management
+ ip address 192.168.99.1 255.255.255.0
+ no shutdown
+
+! ── Trunk to SW-ACC1 ───────────────────────────────────────
+interface GigabitEthernet0/1
+ description Trunk-to-SW-ACC1
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 99
+ switchport trunk allowed vlan 10,20,30,40,99
+ no shutdown
+
+! ── Trunk to SW-ACC2 ───────────────────────────────────────
+interface GigabitEthernet0/2
+ description Trunk-to-SW-ACC2
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 99
+ switchport trunk allowed vlan 10,20,30,40,99
+ no shutdown
+
+! ── Routed Port (uplink toward router/internet) ────────────
+interface GigabitEthernet0/3
+ description Uplink-to-Router
+ no switchport
+ ip address 10.0.0.2 255.255.255.252
+ no shutdown
+
+! Default route toward upstream router
+ip route 0.0.0.0 0.0.0.0 10.0.0.1
+
+! ── STP — Primary Root for All VLANs ──────────────────────
+spanning-tree mode rapid-pvst
+spanning-tree vlan 10,20,30,40,99 priority 4096
+
+! ── DHCP Pools (optional — provide IPs to each VLAN) ──────
+service dhcp
+
+ip dhcp excluded-address 192.168.10.1 192.168.10.20
+ip dhcp pool VLAN10-Management
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ dns-server 8.8.8.8
+
+ip dhcp excluded-address 192.168.20.1 192.168.20.20
+ip dhcp pool VLAN20-Staff
+ network 192.168.20.0 255.255.255.0
+ default-router 192.168.20.1
+ dns-server 8.8.8.8
+
+ip dhcp excluded-address 192.168.30.1 192.168.30.20
+ip dhcp pool VLAN30-Servers
+ network 192.168.30.0 255.255.255.0
+ default-router 192.168.30.1
+ dns-server 8.8.8.8
+
+ip dhcp excluded-address 192.168.40.1 192.168.40.20
+ip dhcp pool VLAN40-Guest
+ network 192.168.40.0 255.255.255.0
+ default-router 192.168.40.1
+ dns-server 8.8.8.8 1.1.1.1
+
+! ── Verification ─────────────────────────────────────────
+! show ip route
+! show interfaces vlan 10
+! show interfaces trunk
+! show spanning-tree vlan 10
+! show ip dhcp binding
+! ping 192.168.30.10 source Vlan20

@@ -1,0 +1,71 @@
+! ============================================================
+! R1 — Router-on-a-Stick (RoaS) Configuration
+! Role: Inter-VLAN gateway via 802.1Q subinterfaces
+! Physical port: Gi0/0 connected to SW-DIST Gi0/0 via trunk
+! ============================================================
+
+hostname R1
+
+! Physical interface — no IP, just bring it up
+interface GigabitEthernet0/0
+ description Trunk-to-SW-DIST
+ no ip address
+ no shutdown
+
+! ── Subinterface per VLAN ──────────────────────────────────
+interface GigabitEthernet0/0.10
+ description Gateway-VLAN10-Management
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.0
+
+interface GigabitEthernet0/0.20
+ description Gateway-VLAN20-Staff
+ encapsulation dot1Q 20
+ ip address 192.168.20.1 255.255.255.0
+
+interface GigabitEthernet0/0.30
+ description Gateway-VLAN30-Servers
+ encapsulation dot1Q 30
+ ip address 192.168.30.1 255.255.255.0
+
+interface GigabitEthernet0/0.40
+ description Gateway-VLAN40-Guest
+ encapsulation dot1Q 40
+ ip address 192.168.40.1 255.255.255.0
+
+interface GigabitEthernet0/0.99
+ description Native-VLAN
+ encapsulation dot1Q 99 native
+
+! ── Optional: WAN interface toward internet ────────────────
+interface GigabitEthernet0/1
+ description WAN-Uplink
+ ip address dhcp
+ no shutdown
+
+! NAT — masquerade all VLAN traffic behind WAN IP
+ip nat inside source list NAT-VLANS interface GigabitEthernet0/1 overload
+
+ip access-list standard NAT-VLANS
+ permit 192.168.10.0 0.0.0.255
+ permit 192.168.20.0 0.0.0.255
+ permit 192.168.30.0 0.0.0.255
+ permit 192.168.40.0 0.0.0.255
+
+interface GigabitEthernet0/0.10
+ ip nat inside
+interface GigabitEthernet0/0.20
+ ip nat inside
+interface GigabitEthernet0/0.30
+ ip nat inside
+interface GigabitEthernet0/0.40
+ ip nat inside
+interface GigabitEthernet0/1
+ ip nat outside
+
+! ── Verification ─────────────────────────────────────────
+! show ip interface brief
+! show ip route connected
+! show interfaces GigabitEthernet0/0.10
+! ping 192.168.30.10 source GigabitEthernet0/0.20
+! traceroute 192.168.40.1 source 192.168.10.1

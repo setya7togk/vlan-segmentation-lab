@@ -1,0 +1,94 @@
+! ============================================================
+! SW-ACC2 — Access Layer Switch 2
+! Role: Access ports for PC5–PC8, uplink trunk to SW-DIST
+! ============================================================
+
+hostname SW-ACC2
+
+no ip routing
+
+vlan 10
+ name Management
+vlan 20
+ name Staff
+vlan 30
+ name Servers
+vlan 40
+ name Guest
+vlan 99
+ name Native
+
+! ── Access Ports ───────────────────────────────────────────
+interface FastEthernet0/1
+ description PC5-VLAN10-Management
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict
+ no shutdown
+
+interface FastEthernet0/2
+ description PC6-VLAN20-Staff
+ switchport mode access
+ switchport access vlan 20
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict
+ no shutdown
+
+interface FastEthernet0/3
+ description PC7-VLAN30-Servers
+ switchport mode access
+ switchport access vlan 30
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict
+ no shutdown
+
+interface FastEthernet0/4
+ description PC8-VLAN40-Guest
+ switchport mode access
+ switchport access vlan 40
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict
+ no shutdown
+
+interface range FastEthernet0/5 - 24
+ description UNUSED
+ switchport mode access
+ switchport access vlan 99
+ shutdown
+
+! ── Trunk Uplink ───────────────────────────────────────────
+interface GigabitEthernet0/1
+ description Trunk-to-SW-DIST
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 99
+ switchport trunk allowed vlan 10,20,30,40,99
+ no shutdown
+
+! ── Management SVI ─────────────────────────────────────────
+interface Vlan10
+ description Management-Access
+ ip address 192.168.10.12 255.255.255.0
+ no shutdown
+
+ip default-gateway 192.168.10.1
+
+spanning-tree mode rapid-pvst
+spanning-tree vlan 10,20,30,40 root secondary

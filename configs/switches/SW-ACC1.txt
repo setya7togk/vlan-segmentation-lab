@@ -1,0 +1,114 @@
+! ============================================================
+! SW-ACC1 — Access Layer Switch 1
+! Role: Access ports for PC1–PC4, uplink trunk to SW-DIST
+! ============================================================
+
+hostname SW-ACC1
+
+! Disable IP routing (access switch — no routing)
+no ip routing
+
+! ── VLAN Database ──────────────────────────────────────────
+vlan 10
+ name Management
+vlan 20
+ name Staff
+vlan 30
+ name Servers
+vlan 40
+ name Guest
+vlan 99
+ name Native
+
+! ── Access Ports (End Devices) ─────────────────────────────
+interface FastEthernet0/1
+ description PC1-VLAN10-Management
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+
+interface FastEthernet0/2
+ description PC2-VLAN20-Staff
+ switchport mode access
+ switchport access vlan 20
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+
+interface FastEthernet0/3
+ description PC3-VLAN30-Servers
+ switchport mode access
+ switchport access vlan 30
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+
+interface FastEthernet0/4
+ description PC4-VLAN40-Guest
+ switchport mode access
+ switchport access vlan 40
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+
+! Unused ports — shutdown and assign to unused VLAN
+interface range FastEthernet0/5 - 24
+ description UNUSED
+ switchport mode access
+ switchport access vlan 99
+ shutdown
+
+! ── Trunk Uplink to SW-DIST ────────────────────────────────
+interface GigabitEthernet0/1
+ description Trunk-to-SW-DIST
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 99
+ switchport trunk allowed vlan 10,20,30,40,99
+ no shutdown
+
+! ── Management SVI ─────────────────────────────────────────
+interface Vlan10
+ description Management-Access
+ ip address 192.168.10.11 255.255.255.0
+ no shutdown
+
+ip default-gateway 192.168.10.1
+
+! ── STP — Secondary root for all VLANs ────────────────────
+spanning-tree mode rapid-pvst
+spanning-tree vlan 10,20,30,40 root secondary
+
+! ── Port Security on Access Ports ─────────────────────────
+interface FastEthernet0/1
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict
+
+interface FastEthernet0/2
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict
+
+interface FastEthernet0/3
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict
+
+interface FastEthernet0/4
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict
+
+! ── Verification ─────────────────────────────────────────
+! show vlan brief
+! show interfaces trunk
+! show spanning-tree vlan 10
+! show port-security
+! show mac address-table

@@ -1,0 +1,36 @@
+# Packet Tracer / GNS3 / PNETLab project files
+*.pkt
+*.pka
+*.pkz
+*.gns3
+*.gns3project
+*.unl
+*.unetlab
+
+# Wireshark captures
+*.pcap
+*.pcapng
+*.cap
+
+# EVE-NG exports
+*.zip
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+logs/
+
+# Temp files
+*.tmp
+*.bak
